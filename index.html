@@ -27,12 +27,39 @@ input,select,textarea{width:100%;min-height:44px;padding:9px 10px;border-radius:
 a{color:var(--accent);overflow-wrap:anywhere}.moneyIn{color:var(--good);font-weight:800}.moneyOut{font-weight:800}.openPack{font-size:19px;min-height:58px;padding:14px 20px}
 @media(max-width:900px){.grid5,.grid4,.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.form5,.form4,.form3{grid-template-columns:1fr 1fr}.searchbar{grid-template-columns:1fr 1fr}.daily{font-size:36px}}
 @media(max-width:460px){.form5,.form4,.form3,.form2,.searchbar{grid-template-columns:1fr}.metric{font-size:20px}.grid5,.grid4,.grid3{grid-template-columns:1fr 1fr}.dayline{font-size:17px}}
+
+/* Recipes */
+.recipeCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.recipeCard{display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.recipeCard .row{margin-top:auto}
+.recipeCard h3{font-size:18px;margin:0}
+.recipeText{white-space:pre-wrap;overflow-wrap:anywhere}
+.recipeIngredients,.recipeSteps{margin:0;padding-left:0;list-style:none}
+.recipeIngredients li,.recipeSteps li{padding:10px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.recipeSteps{counter-reset:recipeStep}
+.recipeSteps li{display:grid;grid-template-columns:28px 1fr;gap:8px;counter-increment:recipeStep}
+.recipeSteps li::before{content:counter(recipeStep) ".";font-weight:800;color:var(--accent)}
+.recipeIngredients label{font-size:15px;font-weight:500;margin:0;align-items:flex-start}
+.recipeIngredients input{flex:none}
+.recipeIngredients input:checked+span{text-decoration:line-through;color:var(--muted)}
+@media print {
+  body.printRecipe{background:#fff;color:#111}
+  body.printRecipe .app{padding:0;max-width:none}
+  body.printRecipe .app > :not(#recipesPage),body.printRecipe #recipesPage > :not(#recipeDetail),body.printRecipe #recipeDetail .recipeNoPrint{display:none!important}
+  body.printRecipe #recipesPage,body.printRecipe #recipeDetail{display:block!important;color:#111;background:#fff;border:none;box-shadow:none;padding:0;margin:0}
+  body.printRecipe #recipeDetail .card{background:#fff;color:#111;border:0;padding:0;break-inside:auto}
+  body.printRecipe #recipeDetail .grid2{display:block}
+  body.printRecipe #recipeDetail .muted,body.printRecipe #recipeDetail .recipeSteps li::before{color:#333}
+  body.printRecipe #recipeDetail li{break-inside:avoid}
+  body.printRecipe #recipeDetail .recipeIngredients input:checked+span{color:#111;text-decoration:none}
+}
+
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div><div class="title">Budget Tracker</div><div class="sub">Spending · Statements · Graphs · Savings · Debt · Cornhole · Calendar · History · To Buy · Bills · Smokes · Work · Work · Work</div></div>
+    <div><div class="title">Budget Tracker</div><div class="sub">Spending · Statements · Graphs · Savings · Debt · Cornhole · Calendar · History · To Buy · Bills · Smokes · Work · Recipes</div></div>
     <div class="row">
       <button class="btn small" id="settingsBtn">⚙ Settings</button>
       <button class="btn small" id="exportBtn">Export Backup</button>
@@ -180,12 +207,51 @@ a{color:var(--accent);overflow-wrap:anywhere}.moneyIn{color:var(--good);font-wei
     </div>
   </section>
 
+
+  <section class="page hidden" id="recipesPage">
+    <div class="card">
+      <div class="space"><div><h2 style="margin-bottom:4px">Recipes</h2><div id="recipeCount" class="muted"></div></div><button type="button" class="btn primary" id="recipeAdd">+ Add Recipe</button></div>
+      <div class="form3 section">
+        <div><label for="recipeSearch">Search</label><input type="search" id="recipeSearch" placeholder="Name or ingredient"></div>
+        <div><label for="recipeFilter">Category</label><select id="recipeFilter"><option value="">All categories</option></select></div>
+        <div><label for="recipeFavorites">Show</label><select id="recipeFavorites"><option value="all">All recipes</option><option value="favorites">Favorites</option></select></div>
+      </div>
+    </div>
+    <div class="card section hidden" id="recipeEditor">
+      <div class="space"><h2 id="recipeEditorTitle">Add Recipe</h2><button type="button" class="btn small" id="recipeCancel">Cancel</button></div>
+      <form id="recipeForm">
+        <input type="hidden" id="recipeId">
+        <div class="form2">
+          <div><label for="recipeName">Recipe name</label><input id="recipeName" required maxlength="160"></div>
+          <div><label for="recipeCategory">Category</label><input id="recipeCategory" list="recipeCategoryOptions" placeholder="e.g. Dinner"><datalist id="recipeCategoryOptions"><option value="Breakfast"><option value="Lunch"><option value="Dinner"><option value="Snacks"><option value="Desserts"><option value="Sides"><option value="Drinks"></datalist></div>
+        </div>
+        <div class="form4 section">
+          <div><label for="recipeServings">Servings</label><input id="recipeServings" placeholder="e.g. 4"></div>
+          <div><label for="recipePrep">Prep time</label><input id="recipePrep" placeholder="e.g. 15 min"></div>
+          <div><label for="recipeCook">Cook time</label><input id="recipeCook" placeholder="e.g. 25 min"></div>
+          <div><label for="recipeTemperature">Temperature</label><input id="recipeTemperature" placeholder="e.g. 425°F"></div>
+        </div>
+        <div class="section"><label for="recipeCost">Estimated total cost ($, optional)</label><input id="recipeCost" type="number" min="0" step=".01" placeholder="Not estimated"></div>
+        <div class="grid2 section">
+          <div><label for="recipeIngredientsInput">Ingredients (one per line)</label><textarea id="recipeIngredientsInput" rows="7" placeholder="2 cups flour"></textarea></div>
+          <div><label for="recipeInstructions">Instructions (one step per line)</label><textarea id="recipeInstructions" rows="7" placeholder="Preheat the oven..."></textarea></div>
+        </div>
+        <div class="section"><label for="recipeNotes">Notes / source</label><textarea id="recipeNotes" rows="3" placeholder="Tips, substitutions or a recipe link"></textarea></div>
+        <div class="row section"><label class="checkboxline"><input type="checkbox" id="recipeFavoriteInput"> Favorite</label><button type="submit" class="btn primary">Save Recipe</button></div>
+        <div id="recipeMessage" class="muted" role="status"></div>
+      </form>
+    </div>
+    <div id="recipeDetail" class="card section hidden"></div>
+    <div id="recipeList" class="recipeCards section"></div>
+  </section>
+
   <div id="status" class="sub status" aria-live="polite"></div>
-  <nav class="nav"><button class="active" data-page="spendingPage">Spending</button><button data-page="statementsPage">Statements</button><button data-page="graphsPage">Graphs</button><button data-page="savingsPage">Savings</button><button data-page="debtPage">Debt</button><button data-page="cornholePage">Cornhole</button><button data-page="calendarPage">Calendar</button><button data-page="historyPage">History</button><button data-page="buyPage">To Buy</button><button data-page="billsPage">Bills</button><button data-page="smokesPage">Smokes</button><button data-page="workPage">Work</button></nav>
+  <nav class="nav"><button class="active" data-page="spendingPage">Spending</button><button data-page="statementsPage">Statements</button><button data-page="graphsPage">Graphs</button><button data-page="savingsPage">Savings</button><button data-page="debtPage">Debt</button><button data-page="cornholePage">Cornhole</button><button data-page="calendarPage">Calendar</button><button data-page="historyPage">History</button><button data-page="buyPage">To Buy</button><button data-page="billsPage">Bills</button><button data-page="smokesPage">Smokes</button><button data-page="workPage">Work</button><button data-page="recipesPage">Recipes</button></nav>
 </div>
 <script>
 (()=> {
 const STORAGE_KEY='budgetTrackerFullV1';
+const initialRecipes=[{"id":"recipe-pizza-pockets","name":"Ice Cube Tray Pizza Pockets","category":"Snacks","servings":"","prep":"","cook":"","temperature":"425°F","cost":"","ingredients":"1 can refrigerated pizza dough\nPepperoni slices\nFresh mozzarella pearls\n2 tbsp melted butter\n1 tsp garlic powder\n1 tbsp finely chopped fresh parsley\nGrated Parmesan\nMarinara sauce, for dipping","instructions":"Preheat oven to 425°F and line a baking sheet with parchment paper.\nRoll the pizza dough thin and cut it in half lengthwise.\nPress one half into the cavities of an ice cube tray. Fill each cavity with a pepperoni slice and mozzarella.\nCover with the other half of the dough, seal the edges, turn out the pockets and separate them.\nPlace on the lined baking sheet. Mix the melted butter, garlic powder and parsley; brush over the pockets and sprinkle with Parmesan.\nBake until golden and the dough is cooked through. Serve with marinara for dipping.","notes":"Recipe saved from Courtney Gordon. Exact bake time and yield not recorded.","favorite":false}];
 const defaultState={budget:900,mpg:20,gasPrice:3.99,startDate:'',daysEnded:0,dailyAllowanceDate:'',dailyAllowanceStart:null,transactions:[],debts:[],cornActual:[],tournaments:[],history:[],workItems:[],houseItems:[],babyItems:[],bills:[],billMonth:'2026-09',billPayments:{},selectedStatement:'',savingsBalance:0,savingsInitialized:false,savingsHistory:[],calendarEvents:[],completedDays:[],calendarMonth:'',selectedCalendarDate:'',smokeSupplyPacks:0,smokeSupplyBaseline:0,smokePurchases:[],smokeOpens:[],selectedSmokeMonth:''};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
@@ -202,6 +268,7 @@ function migrate(raw){
   s.bills=raw.bills||[];s.billPayments=raw.billPayments||{}; if(!raw.billPayments&&s.billMonth){s.billPayments[s.billMonth]={};s.bills.forEach(b=>s.billPayments[s.billMonth][b.id]=!!b.paid)}
   s.savingsHistory=raw.savingsHistory||[];s.calendarEvents=raw.calendarEvents||[];s.completedDays=raw.completedDays||[];s.smokePurchases=raw.smokePurchases||[];s.smokeOpens=raw.smokeOpens||[];
   if(!s.calendarMonth){const d=new Date();s.calendarMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
+  s.recipes=(Array.isArray(raw.recipes)?raw.recipes:initialRecipes).filter(r=>r&&typeof r==='object'&&typeof r.name==='string'&&r.name.trim()).map(r=>({...r,id:String(r.id||uid()),name:r.name.trim(),category:String(r.category||''),favorite:!!r.favorite}));
   return s;
 }
 function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
@@ -308,7 +375,64 @@ function renderSmokes(){
   const opens=state.smokeOpens.slice().sort((a,b)=>a.ts-b.ts);$('#smokeOpenBody').innerHTML=opens.length?opens.slice().reverse().map((o,rev)=>{const idx=opens.length-1-rev,prev=idx?opens[idx-1]:null,diff=prev?(o.ts-prev.ts)/3600000:null;return`<tr><td>${new Date(o.ts).toLocaleDateString()}</td><td>${new Date(o.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</td><td>${idx+1}</td><td>${diff===null?'—':diff<24?diff.toFixed(1)+' hrs':(diff/24).toFixed(1)+' days'}</td><td>${o.supplyAfter}</td></tr>`}).join(''):'<tr><td colspan="5" class="empty">Tap Open New Pack to start tracking.</td></tr>';
 }
 function deleteSmokePurchase(id){const p=state.smokePurchases.find(x=>String(x.id)===String(id));if(!p||!confirm('Delete this smoke purchase?'))return;state.smokePurchases=state.smokePurchases.filter(x=>String(x.id)!==String(id));state.smokeSupplyPacks=Math.max(0,state.smokeSupplyPacks-p.packs);if(p.txId){state.transactions=state.transactions.filter(t=>String(t.id)!==String(p.txId));removeCornSync(p.txId)}save();renderAll()}
-function renderAll(){renderBudget();renderStatements();renderGraphs();renderSavings();renderDebt();renderCorn();renderBills();renderCalendar();renderSelectedDay();renderHistory();renderBuy();renderSmokes()}
+
+/* Recipes: stored with the existing budget backup, without affecting spending. */
+let openRecipeId='';
+const recipeFields={name:'recipeName',category:'recipeCategory',servings:'recipeServings',prep:'recipePrep',cook:'recipeCook',temperature:'recipeTemperature',cost:'recipeCost',ingredients:'recipeIngredientsInput',instructions:'recipeInstructions',notes:'recipeNotes'};
+function recipeLines(text){return String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
+function recipeFind(id){return state.recipes.find(r=>String(r.id)===String(id))}
+function recipeMeta(r){return [r.servings?'Serves '+r.servings:'',r.prep?'Prep: '+r.prep:'',r.cook?'Cook: '+r.cook:'',r.temperature||'',r.cost!==''&&r.cost!=null&&Number.isFinite(Number(r.cost))?'Est. cost: '+money(r.cost):''].filter(Boolean).map(esc).join(' · ')}
+function closeRecipeEditor(){ $('#recipeForm').reset();$('#recipeId').value='';$('#recipeMessage').textContent='';$('#recipeEditor').classList.add('hidden') }
+function showRecipeEditor(id){
+  const r=id?recipeFind(id):null; if(id&&!r)return;
+  closeRecipeEditor();$('#recipeEditorTitle').textContent=r?'Edit Recipe':'Add Recipe';$('#recipeId').value=r?String(r.id):'';
+  Object.entries(recipeFields).forEach(([key,field])=>{$('#'+field).value=r?.[key]??''});
+  $('#recipeFavoriteInput').checked=!!r?.favorite;$('#recipeEditor').classList.remove('hidden');$('#recipeEditor').scrollIntoView({block:'start',behavior:'smooth'});$('#recipeName').focus();
+}
+function renderRecipeDetail(){
+  const panel=$('#recipeDetail'),r=recipeFind(openRecipeId);
+  if(!r){openRecipeId='';panel.classList.add('hidden');panel.innerHTML='';return}
+  const ingredients=recipeLines(r.ingredients),steps=recipeLines(r.instructions);
+  panel.innerHTML=`<div class="space"><div><div class="muted">${esc(r.category||'Uncategorized')}</div><h2 style="font-size:24px;margin:4px 0">${esc(r.name)}</h2><div class="muted">${recipeMeta(r)}</div></div><button type="button" class="btn small recipeNoPrint" id="recipeCloseDetail">Close</button></div>
+    <div class="row section recipeNoPrint"><button type="button" class="btn primary" id="recipePrint">Print Recipe</button><button type="button" class="btn" id="recipeEditDetail">Edit</button><button type="button" class="btn" id="recipeResetChecks">Reset Ingredients</button></div>
+    <div class="grid2 section"><div class="card"><h3>Ingredients</h3>${ingredients.length?`<ul class="recipeIngredients">${ingredients.map(x=>`<li><label class="checkboxline"><input type="checkbox"><span>${esc(x)}</span></label></li>`).join('')}</ul>`:'<div class="muted">No ingredients added.</div>'}</div>
+    <div class="card"><h3>Instructions</h3>${steps.length?`<ol class="recipeSteps">${steps.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol>`:'<div class="muted">No instructions added.</div>'}</div></div>
+    ${r.notes?`<div class="section"><h3>Notes / source</h3><div class="recipeText">${esc(r.notes)}</div></div>`:''}`;
+  panel.classList.remove('hidden');
+  $('#recipeCloseDetail').onclick=()=>{openRecipeId='';renderRecipeDetail()};
+  $('#recipeEditDetail').onclick=()=>showRecipeEditor(r.id);
+  $('#recipeResetChecks').onclick=()=>panel.querySelectorAll('.recipeIngredients input').forEach(c=>{c.checked=false});
+  $('#recipePrint').onclick=()=>{document.body.classList.add('printRecipe');try{window.print()}finally{document.body.classList.remove('printRecipe')}};
+}
+function renderRecipes(){
+  const list=state.recipes,filter=$('#recipeFilter'),prev=filter.value;
+  const categories=[...new Set(list.map(r=>r.category||'Uncategorized'))].sort((a,b)=>a.localeCompare(b));
+  filter.replaceChildren(new Option('All categories',''),...categories.map(c=>new Option(c,c)));filter.value=categories.includes(prev)?prev:'';
+  const q=$('#recipeSearch').value.trim().toLowerCase(),fav=$('#recipeFavorites').value==='favorites';
+  const matches=list.filter(r=>(!filter.value||(r.category||'Uncategorized')===filter.value)&&(!fav||r.favorite)&&(!q||[r.name,r.category,r.ingredients,r.instructions,r.notes].some(x=>String(x||'').toLowerCase().includes(q)))).slice().sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite)||a.name.localeCompare(b.name));
+  $('#recipeCount').textContent=list.length+' saved recipe'+(list.length===1?'':'s');
+  $('#recipeList').innerHTML=matches.length?matches.map(r=>`<article class="card recipeCard"><div class="space"><span class="tag">${esc(r.category||'Uncategorized')}</span><button type="button" class="btn small recipeFav" data-recipe-id="${esc(r.id)}" aria-pressed="${!!r.favorite}">${r.favorite?'★ Favorite':'☆ Favorite'}</button></div><h3>${esc(r.name)}</h3>${recipeMeta(r)?`<div class="muted">${recipeMeta(r)}</div>`:''}<div class="muted">${recipeLines(r.ingredients).length} ingredients · ${recipeLines(r.instructions).length} steps</div><div class="row"><button type="button" class="btn primary recipeView" data-recipe-id="${esc(r.id)}">View Recipe</button><button type="button" class="btn recipeEdit" data-recipe-id="${esc(r.id)}">Edit</button><button type="button" class="btn danger recipeDelete" data-recipe-id="${esc(r.id)}">Delete</button></div></article>`).join(''):`<div class="card empty">${list.length?'No recipes match your search.':'No recipes yet. Tap Add Recipe to get started.'}</div>`;
+  $$('.recipeView').forEach(b=>b.onclick=()=>{openRecipeId=b.dataset.recipeId;renderRecipeDetail();$('#recipeDetail').scrollIntoView({behavior:'smooth',block:'start'})});
+  $$('.recipeEdit').forEach(b=>b.onclick=()=>showRecipeEditor(b.dataset.recipeId));
+  $$('.recipeFav').forEach(b=>b.onclick=()=>{const r=recipeFind(b.dataset.recipeId);if(!r)return;r.favorite=!r.favorite;save();renderRecipes()});
+  $$('.recipeDelete').forEach(b=>b.onclick=()=>{const r=recipeFind(b.dataset.recipeId);if(!r||!confirm('Delete "'+r.name+'"?'))return;state.recipes=state.recipes.filter(x=>x!==r);if(openRecipeId===String(r.id)){openRecipeId='';renderRecipeDetail()}if($('#recipeId').value===String(r.id))closeRecipeEditor();save();renderRecipes()});
+  if(openRecipeId&&!recipeFind(openRecipeId))renderRecipeDetail();
+}
+$('#recipeAdd').onclick=()=>showRecipeEditor('');
+$('#recipeCancel').onclick=closeRecipeEditor;
+$('#recipeSearch').oninput=renderRecipes;
+$('#recipeFilter').onchange=renderRecipes;
+$('#recipeFavorites').onchange=renderRecipes;
+$('#recipeForm').onsubmit=e=>{
+  e.preventDefault();const id=$('#recipeId').value,r={id:id||uid(),favorite:$('#recipeFavoriteInput').checked};
+  Object.entries(recipeFields).forEach(([key,field])=>{r[key]=$('#'+field).value.trim()});
+  if(!r.name){$('#recipeMessage').textContent='Enter a recipe name.';return}
+  if(id){const i=state.recipes.findIndex(x=>String(x.id)===id);if(i<0){$('#recipeMessage').textContent='Recipe no longer exists.';return}state.recipes[i]=r}else state.recipes.push(r);
+  save();closeRecipeEditor();$('#recipeSearch').value='';$('#recipeFilter').value='';$('#recipeFavorites').value='all';openRecipeId=String(r.id);renderRecipes();renderRecipeDetail();$('#recipeDetail').scrollIntoView({behavior:'smooth',block:'start'});
+};
+window.addEventListener('afterprint',()=>document.body.classList.remove('printRecipe'));
+
+function renderAll(){renderBudget();renderStatements();renderGraphs();renderSavings();renderDebt();renderCorn();renderBills();renderCalendar();renderSelectedDay();renderHistory();renderBuy();renderSmokes();renderRecipes()}
 
 $('#spendCategory').innerHTML=cats.map(c=>`<option>${c}</option>`).join('');
 $('#spendForm').onsubmit=e=>{e.preventDefault();const id=$('#editTxId').value,date=$('#spendDate').value,type=$('#txType').value,desc=$('#spendDesc').value.trim(),amount=Number($('#spendAmount').value),cat=$('#spendCategory').value,countBudget=$('#countBudget').checked;if(!date||!desc||amount<=0)return status('Enter a date, description and amount.');if(id){const t=state.transactions.find(x=>String(x.id)===String(id));if(!t)return;t.date=date;t.type=type;t.desc=desc;t.amount=amount;t.cat=cat;t.countBudget=countBudget;syncCornholeFromTx(t)}else{const t={id:uid(),date,type,desc,amount,cat,countBudget};state.transactions.push(t);syncCornholeFromTx(t)}resetTxForm();save();renderAll()};
@@ -331,7 +455,7 @@ function updateSmokePreview(){const c=Math.max(0,Number($('#smokeCartons').value
 $('#smokeCartons').oninput=updateSmokePreview;$('#smokeLoosePacks').oninput=updateSmokePreview;$('#addSmokePurchase').onclick=()=>{const date=$('#smokePurchaseDate').value,cartons=Math.max(0,Number($('#smokeCartons').value)||0),loose=Math.max(0,Number($('#smokeLoosePacks').value)||0),packs=cartons*10+loose,cost=Math.max(0,Number($('#smokePurchasePrice').value)||0);if(!date||packs<=0)return status('Enter a date and at least one pack/carton.');const tx={id:uid(),date,type:'spent',desc:'Smoke Purchase',amount:cost,cat:'Tobacco',countBudget:true};state.transactions.push(tx);const p={id:uid(),date,cartons,loose,packs,cost,txId:tx.id};state.smokePurchases.push(p);state.smokeSupplyPacks+=packs;state.smokeSupplyBaseline=Math.max(state.smokeSupplyBaseline,state.smokeSupplyPacks);$('#smokeCartons').value=$('#smokeLoosePacks').value='0';$('#smokePurchasePrice').value='';updateSmokePreview();save();renderAll()};
 $('#openPackBtn').onclick=()=>{if(state.smokeSupplyPacks<1)return status('No packs remaining. Correct inventory or add a purchase.');state.smokeSupplyPacks-=1;state.smokeOpens.push({id:uid(),ts:Date.now(),supplyAfter:state.smokeSupplyPacks});save();renderSmokes()};$('#undoPackBtn').onclick=()=>{if(!state.smokeOpens.length)return;const last=state.smokeOpens.slice().sort((a,b)=>a.ts-b.ts).at(-1);state.smokeOpens=state.smokeOpens.filter(x=>x.id!==last.id);state.smokeSupplyPacks+=1;save();renderSmokes()};$('#correctSmokeBtn').onclick=()=>{$('#correctCartons').value=Math.floor(state.smokeSupplyPacks/10);$('#correctLoosePacks').value=(state.smokeSupplyPacks%10).toFixed(state.smokeSupplyPacks%1?2:0);$('#smokeCorrectionPanel').classList.remove('hidden')};$('#cancelSmokeCorrection').onclick=()=>$('#smokeCorrectionPanel').classList.add('hidden');$('#saveSmokeCorrection').onclick=()=>{const c=Math.max(0,Number($('#correctCartons').value)||0),p=Math.max(0,Number($('#correctLoosePacks').value)||0);state.smokeSupplyPacks=c*10+p;state.smokeSupplyBaseline=Math.max(state.smokeSupplyBaseline,state.smokeSupplyPacks);$('#smokeCorrectionPanel').classList.add('hidden');save();renderSmokes()};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='budget-tracker-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$('#importFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{state=migrate(JSON.parse(r.result));save();renderAll();status('Backup imported.')}catch{status('That backup file could not be read.')}};r.readAsText(f)};
+$('#importFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const raw=JSON.parse(r.result);if(!Array.isArray(raw.recipes))raw.recipes=state.recipes;state=migrate(raw);openRecipeId='';closeRecipeEditor();renderRecipeDetail();save();renderAll();status('Backup imported.')}catch{status('That backup file could not be read.')}};r.readAsText(f)};
 $$('.nav button').forEach(b=>b.onclick=()=>{$$('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');$$('.page').forEach(p=>p.classList.add('hidden'));$('#'+b.dataset.page).classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})});
 ['#cornDate','#periodStartInput','#savingsDate','#tourDate','#eventDate','#smokePurchaseDate'].forEach(s=>{if($(s))$(s).value=todayStr()});$('#spendDate').value=currentBudgetDate();
 updateSmokePreview();renderAll();
